@@ -347,7 +347,7 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
 <div id="saveWarning" hidden>瀏覽器無法存檔，進度僅在本頁有效</div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-let W,H,sc=1,S=null,lp=null;
+let W,H,sc=1,S=null,lp=null,entryY=0;
 const ammoImages=new Map();
 // 只調整畫布像素密度，操作座標、碰撞、文字和計時維持不變。
 let renderScale=1,slowFrames=0,pixelRatio=1;
@@ -361,6 +361,9 @@ function resizeBuffer(){
 function rsz(){
  const oldW=W,oldH=H,oldScale=sc;
  W=cv.clientWidth;H=cv.clientHeight;
+ // 預留頂部資訊列及手機安全區，橫向小螢幕則縮短進場距離。
+ const inset=parseFloat(getComputedStyle($('hud')).top)||8;
+ entryY=Math.min(H*.18,inset+cl(H*.11,88,120));
  renderScale=1;slowFrames=0;
  resizeBuffer();
  sc=Math.max(.8,Math.min(1.3,W/400,H/500));
@@ -386,8 +389,8 @@ function rsz(){
   if(obj.r)obj.r*=sc/oldScale;
  }
 }
-addEventListener('resize',rsz);rsz();
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+addEventListener('resize',rsz);rsz();
 function readSetting(key,fallback){
  try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
 }
@@ -1325,10 +1328,14 @@ function fire(n,t){
   const p=escortPosition(side);shots(p.x,p.y-16*sc,Math.min(2,l.m),t,side);
  }
 }
+// 一旦完成進場，轉向或調整視窗也不會再次獲得保護。
+function inBattle(e){
+ return !e.dead&&e.y>=0&&e.y<=H&&(e===S.boss?e.pt>0:S.practice||e.entered||e.y>=entryY);
+}
 function nearest(x,y,limit,exclude){
  let best=null,dist=limit*limit;
  function consider(e){
-  if(e.dead||e.y<0||e.y>H||exclude?.includes(e))return;
+  if(!inBattle(e)||exclude?.includes(e))return;
   const d=(e.x-x)**2+(e.y-y)**2;
   if(d<dist){best=e;dist=d}
  }
@@ -1378,7 +1385,7 @@ function weaponHit(e,b){
  }else{
   S.fx.push({k:'r',x:b.x,y:b.y,l:.34,R:42*sc});
   for(const other of S.en){
-   if(other!==e&&!other.dead&&Math.hypot(other.x-b.x,other.y-b.y)<=other.r+42*sc){
+   if(other!==e&&inBattle(other)&&Math.hypot(other.x-b.x,other.y-b.y)<=other.r+42*sc){
     strike(other,{x:other.x,y:other.y,t:1,d:1});
     if(other.hp<=0)killE(other);
    }
@@ -1401,7 +1408,9 @@ function spawnEn(ship=false){
  const scout=level===0?0:Math.min(.38,.24+level*.02);
  const roll=Math.random();
  const t=roll<heavy?2:roll<heavy+scout?1:0;
- const hp=[2,3,5][t]+Math.min(10,Math.floor(level*[.4,.55,.75][t]));
+ // 只微調中、重型敵機，保留輕型機的快速擊破手感。
+ const armor=t>=1&&level>=4?1:0;
+ const hp=[2,3,5][t]+armor+Math.min(10,Math.floor(level*[.4,.55,.75][t]));
  const speed=([104,94,84][t]+Math.min(65,level*4))*sc*mode.tempo;
  const radius=[16,20,25][t]*sc;
  S.en.push({
@@ -1672,7 +1681,7 @@ function scatterBossLoot(b,tier){
   items.set(key,(items.get(key)||0)+1);
  }
  const rowY=cl(b.y,Math.min(H*.35,130),H*.48);
- const spacing=Math.min(68*sc,H*.19);
+ const spacing=Math.max(31*sc+39,Math.min(72*sc,H*.2));
  // 兩行用同一中心。在邊緣擊破時只往內移動必要的距離。
  const columns=Math.max(piles,items.size);
  const step=Math.min(52*sc,(W-12)/columns);
@@ -1851,7 +1860,7 @@ function emergency(){
  if(S.model===0){S.pulse=.85;S.eb.length=0}
  if(S.model===1)S.escort=12;
  if(S.model===2){
-  const targets=S.en.filter(e=>!e.ship&&!e.dead&&e.y>=-e.r&&e.y<=H+e.r);
+  const targets=S.en.filter(e=>!e.ship&&inBattle(e));
   if(S.boss&&S.boss.y>=0)targets.push(S.boss);
   if(!targets.length){S.msg='未有空中目標';S.mt=.7;return}
   for(const e of targets){
@@ -1988,7 +1997,13 @@ function upd(dt){const s=S;s.t+=dt;s.mt-=dt;s.inv-=dt;s.mag-=dt;s.sh-=dt;
   updateAttitude(e,e.x-oldX,e.y-oldY,dt,95*sc,230*sc);
   if(!e.ship&&!e.heli)updateTrail(e,e.x,e.y,dt,true,e.x-oldX,e.y-oldY);
   e.ft-=dt;
-  if(!e.heli&&e.ft<=0&&e.y>0&&e.y<H*.8&&Math.hypot(e.x-s.px,e.y-s.py)>90*sc){
+  if(!inBattle(e))continue;
+  if(!e.entered){
+   e.entered=true;
+   // 進場期間不能互相攻擊。編隊中較遲露面的敵機亦要留出反應時間。
+   if(!s.practice)e.ft=Math.max(e.ft+.5/mode.tempo,(.4+.18*Math.sin(e.ph)**2)/mode.tempo);
+  }
+  if(!e.heli&&e.ft<=0&&e.y<H*.8&&Math.hypot(e.x-s.px,e.y-s.py)>90*sc){
    const sp=Math.min(275,175+s.round*7);
    const a=s.stealth>0?Math.PI/2:Math.atan2(s.py-e.y,s.px-e.x);
    if(e.ship){
@@ -2293,7 +2308,50 @@ function plane(x,y,s,t,dn,fl,actor){
   const lg=g.createLinearGradient(-7,0,7,0);lg.addColorStop(0,f);lg.addColorStop(.5,'#fff');lg.addColorStop(1,f);g.fillStyle=t==3?'#3b4266':lg;g.beginPath();g.ellipse(0,2,t==4?9:6,t==4?34:20,0,0,6.3);g.fill();
   if(t==3){g.fillStyle=C[1];g.fillRect(-1.5,-18,3,30)}g.fillStyle='#9fd8ff';g.beginPath();g.ellipse(0,-4,3,5,0,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.4)';g.beginPath();g.arc(0,-19*(t==4?1.6:1),5,0,6.3);g.fill()}
  g.restore()}
-function item(x,y,k,r){g.save();g.shadowColor='#fff';g.shadowBlur=10;g.fillStyle='rgba(20,50,90,.85)';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,6.3);g.fill();g.stroke();g.restore();g.font=Math.round(r*1.15)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(IT[k],x,y+1)}
+// 道具用同一個 32 × 32 座標系統，避免手機對 Emoji 變體選擇符計入額外字寬。
+const itemArt={
+ b:[
+  ['#ffe684','M6 21V12Q6 9 9 7Q12 9 12 12V21ZM13 21V9Q13 6 16 4Q19 6 19 9V21ZM20 21V12Q20 9 23 7Q26 9 26 12V21Z'],
+  ['#ff9c35','M6 15H12V21H6ZM13 12H19V21H13ZM20 15H26V21H20Z'],
+  ['#fff5ba','M6 22H12V25H6ZM13 22H19V25H13ZM20 22H26V25H20Z']
+ ],
+ r:[
+  ['#ff5943','M17 10L9 10L4 16L13 17L15 19L16 28L22 23L22 15Z'],
+  ['#ffcb43','M10 19Q6 20 5 27Q12 26 13 22Z'],
+  ['#f6fcff','M10 17Q16 5 27 5Q27 16 15 22Z'],
+  ['#3394cf','M18 11a3 3 0 1 0 6 0a3 3 0 1 0 -6 0']
+ ],
+ m:[
+  ['#ff534b','M5 7H12V17A4 4 0 0 0 20 17V7H27V17A11 11 0 0 1 5 17Z'],
+  ['#edfbff','M5 6H12V12H5ZM20 6H27V12H20Z'],
+  ['#8bbbe2','M5 11H12V13H5ZM20 11H27V13H20Z']
+ ],
+ f:[
+  ['#ffad21','M21 3L6 18H15L11 29L26 13H17Z'],
+  ['#fff491','M21 3L6 18L18 16L11 29L26 13H17Z']
+ ],
+ s:[
+  ['#edfcff','M16 3L27 7V14Q27 23 16 29Q5 23 5 14V7Z'],
+  ['#45ccfc','M16 6L24 9V14Q24 21 16 26Q8 21 8 14V9Z'],
+  ['#3576db','M16 6L24 9V14Q24 21 16 26Z'],
+  ['#fff','M11 14L14 17L21 11L22 13L14 21L10 16Z']
+ ],
+ h:[
+  ['#ff4653','M16 27C13 24 4 18 4 12C4 5 12 3 16 9C20 3 28 5 28 12C28 18 19 24 16 27Z'],
+  ['#ff9c98','M7 14Q6 8 12 8Q13 9 12 10Q9 10 9 14Z']
+ ]
+};
+for(const layers of Object.values(itemArt))for(const layer of layers)layer[1]=new Path2D(layer[1]);
+function item(x,y,k,r){
+ g.save();
+ g.translate(x,y);
+ g.shadowColor='#d6f6ff';g.shadowBlur=9;
+ g.fillStyle='#12335a';g.strokeStyle='#effaff';g.lineWidth=2;
+ g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();g.stroke();
+ g.shadowBlur=0;g.scale(r/16,r/16);g.translate(-16,-16);
+ for(const [color,path] of itemArt[k]){g.fillStyle=color;g.fill(path)}
+ g.restore();
+}
 function txt(t,x,y,al){g.textAlign=al||'left';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='rgba(0,20,50,.8)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
 function drawEntryShield(b){
  const radius=b.r*(1.3+.035*Math.sin(b.ph*10));
@@ -2469,12 +2527,17 @@ function drawHeli(e){
  g.restore();
 }
 function draw(){const s=S;if(!s)return;
- for(const e of s.en)if(e.ship)vessel(e);
+ for(const e of s.en)if(e.ship){
+  if(!e.entered)g.globalAlpha=.55;
+  vessel(e);g.globalAlpha=1;
+ }
  if(s.boss)drawWarning(s.boss);
  drawTrail(s);
  for(const enemy of s.en)drawTrail(enemy);
- if(!s.base)for(const d of s.dr){
-  if(d.k==='coin'){
+ if(!s.base){
+  // 先畫金幣，再畫道具，避免成堆金幣遮住圖示。
+  for(const d of s.dr){
+   if(d.k!=='coin')continue;
    g.save();
    g.shadowColor='#ffd34d';
    g.shadowBlur=8;
@@ -2491,17 +2554,25 @@ function draw(){const s=S;if(!s)return;
    g.textAlign='center';
    g.textBaseline='middle';
    g.fillText('$',d.x,d.y+1);
-  }else item(d.x,d.y,d.k,d.r);
-  if(d.count&&(!d.scatter||d.scatter.age>.35)){
-   const tag=d.k==='coin'?'×'+d.count:IT_LABELS[d.k];
+   if(d.count&&(!d.scatter||d.scatter.age>.35)){
+    g.font='bold '+Math.max(12,Math.round(13*sc))+'px system-ui';
+    txt('×'+d.count,d.x,d.y+d.r+10,'center');
+   }
+  }
+  for(const d of s.dr){
+   if(d.k==='coin')continue;
+   item(d.x,d.y,d.k,d.r);
+   if(!d.count||d.scatter&&d.scatter.age<=.35)continue;
    g.font='bold '+Math.max(12,Math.round(13*sc))+'px system-ui';
-   txt(tag,d.x,d.y+d.r+10,'center');
-   if(d.k!=='coin'&&d.count>1)txt('×'+d.count,d.x+d.r*.6,d.y-d.r*.7,'center');
+   txt(IT_LABELS[d.k],d.x,d.y+d.r+10,'center');
+   if(d.count>1)txt('×'+d.count,d.x,d.y-d.r-9,'center');
   }
  }
  for(const e of s.en){
+  if(!e.entered)g.globalAlpha=.55;
   if(e.heli)drawHeli(e);
   else if(!e.ship)plane(e.x,e.y,e.r/20,e.t+1,1,e.hit>.055,e);
+  if(!e.entered){g.globalAlpha=1;continue}
   enemyHealth(e);
   if(e.elite){
    g.save();g.font='bold '+Math.round(16*sc)+'px system-ui';
