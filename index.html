@@ -363,6 +363,14 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
 .sideChoice [data-side="right"] i::after{left:auto;right:2px}
 #config #tiltReset{margin-top:6px;font-size:13px;padding:6px 12px}
 #config #motionNote{line-height:1.5;color:#cbeaff}
+#stickTuning{margin-top:6px;display:flex;align-items:center;gap:9px}
+#stickTuning .mix{flex:1;grid-template-columns:auto 1fr 46px}
+#stickTuning button,#hitSettings button{font-size:13px;padding:7px 11px;min-height:38px}
+#hitSettings{margin-top:13px;padding-top:12px;border-top:1px solid #7dcbf944}
+#hitSettings>div{display:flex;align-items:center;gap:6px}
+#hitSettings strong{font-size:15px;color:#8edcf7;margin-right:auto}
+#hitSettings small{line-height:1.45;margin-top:5px}
+#hitSettings small:empty{display:none}
 #stick{position:fixed;pointer-events:none;z-index:5;left:0;top:0;transform:translate(-50%,-50%);width:104px;height:104px;box-sizing:border-box;border:2px solid #e2faffbd;border-radius:50%;background:radial-gradient(circle,#b5ffff30 15%,#07365866 17% 58%,#03315199 59%);box-shadow:0 2px 12px #05395a70,inset 0 0 12px #96fff849}
 #stick:before{content:'';position:absolute;inset:4px;border-radius:50%;background:repeating-conic-gradient(#daffff 0deg 3deg,transparent 3deg 90deg);mask:radial-gradient(circle,transparent 60%,black 61%)}
 #stick i{display:block;position:absolute;inset:30px;border-radius:50%;background:linear-gradient(#edfeff,#8fd3f4);border:2px solid white;box-shadow:0 3px 9px #00193499,inset 0 -3px 0 #5688ab}
@@ -428,12 +436,18 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
 <button hidden data-motion="tilt"><span class="keys"><svg width="49" height="49" viewBox="0 0 48 48" fill="white" stroke="#101425" stroke-width="2.5" stroke-linejoin="round"><g transform="rotate(24 24 24)"><rect x="13" y="5" width="23" height="38" rx="5" fill="#acaec8"/><rect x="11" y="4" width="22" height="37" rx="5"/><path d="M18 36h8M19 8h6" stroke-linecap="round"/></g><path d="M4 22Q3 10 13 6M5 6h8l-2 7M44 26q1 12-9 16m8 0h-8l2-7" fill="none" stroke="#5bcfff" stroke-linecap="round"/></svg></span>陀螺儀</button>
 <button data-option="wasd"><span class="keys"><kbd>A</kbd><div><kbd>W</kbd><kbd>S</kbd></div><kbd>D</kbd></span>WASD</button>
 <button data-option="arrows"><span class="keys"><kbd>←</kbd><div><kbd>↑</kbd><kbd>↓</kbd></div><kbd>→</kbd></span>方向鍵</button></div>
-<small id="motionNote" role="status" hidden></small><button id="tiltReset" hidden>以目前角度校準</button>
+<small id="motionNote" role="status" hidden></small>
+<div id="stickTuning" hidden><label class="mix">靈敏度<input id="sensitivity" type="range" min="50" max="200" step="5"><output id="sensitivityValue" for="sensitivity"></output></label><button id="resetStick">重設</button></div>
+<button id="tiltReset" hidden>以目前角度校準</button>
 <h3>02　戰機技能</h3><div class="switches" id="skillInputs"><button data-option="touch">畫面按鈕</button><button data-option="keyboard">技能按鍵</button><button id="bind"></button></div>
 <div class="switches sideChoice" aria-label="技能按鈕位置"><button data-side="left"><i aria-hidden="true"></i>左下角</button><button data-side="right"><i aria-hidden="true"></i>右下角</button></div>
 <small id="configMsg" role="status"></small>
 <h3>03　音量</h3><div id="mixer"></div>
-<h3>04　特效</h3><div class="switches"><button id="fullFx">完整</button><button id="lowFx">簡化</button></div></dialog>
+<h3>04　特效</h3><div class="switches"><button id="fullFx">完整</button><button id="lowFx">簡化</button></div>
+<section id="hitSettings" hidden>
+ <div><strong>受傷震動</strong><button id="hitToggle" aria-label="受傷震動"></button><button id="hitTest">試震</button></div>
+ <small id="hitNote" role="status"></small>
+</section></dialog>
 <dialog class="box" id="guide" aria-labelledby="guideTitle"><header>
  <svg class="cover" viewBox="0 0 420 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
  <defs>
@@ -1185,6 +1199,9 @@ document.addEventListener('touchend',e=>{
 },{passive:false,capture:true});
 const mobileInput=matchMedia('(pointer:coarse) and (hover:none)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
 const allowedKey=code=>typeof code==='string'&&/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft|ShiftRight|Arrow(Up|Down|Left|Right))$/.test(code);
+function normalizeSensitivity(v){
+ return Number.isFinite(v)?cl(Math.round(v/5)*5,50,200):100;
+}
 function normalizeControls(raw){
  const c={};
  for(const k of ['drag','wasd','arrows','touch','keyboard'])c[k]=raw?.[k]!==false;
@@ -1192,6 +1209,8 @@ function normalizeControls(raw){
  if(!c.touch&&!c.keyboard)c.touch=true;
  c.motion=['drag','stick','tilt'].includes(raw?.motion)?raw.motion:'drag';
  c.side=raw?.side==='left'?'left':'right';
+ c.sensitivity=normalizeSensitivity(raw?.sensitivity);
+ c.haptics=raw?.haptics!==false;
  c.code=allowedKey(raw?.code)?raw.code:'KeyB';
  if(c.wasd&&/^Key[WASD]$/.test(c.code)||c.arrows&&c.code.startsWith('Arrow'))c.code='KeyB';
  for(const [k,v] of Object.entries({master:100,music:28,fx:85,bullets:65,ambient:30}))c[k]=Number.isFinite(raw?.[k])?cl(raw[k],0,100):v;
@@ -1228,12 +1247,58 @@ function flashInput(message){
  a.textContent=message;a.hidden=false;
  clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.hidden=true,3200);
 }
+// WebKit App 只接收固定的受傷訊號，網頁版使用標準震動 API。
+function nativeImpact(){
+ return window.webkit?.messageHandlers?.air1942Impact;
+}
+function canBuzz(){
+ return typeof nativeImpact()?.postMessage==='function'||typeof navigator.vibrate==='function';
+}
+function requestBuzz(){
+ if(!mobileInput||document.hidden)return false;
+ try{
+  const bridge=nativeImpact();
+  if(typeof bridge?.postMessage==='function'){
+   bridge.postMessage('impact');
+   return true;
+  }
+  return typeof navigator.vibrate==='function'&&navigator.vibrate([95,45,65])===true;
+ }catch{return false}
+}
 function damageCue(){
  if(!mobileInput)return;
- try{navigator.vibrate?.(65)}catch{}
- const rim=$('hitRim');
- rim.animate?.([{opacity:simpleEffects ? .35:.78},{opacity:0}],{duration:260,easing:'ease-out'});
+ if(controls.haptics)requestBuzz();
+ const reduced=simpleEffects||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ $('hitRim').animate?.([{opacity:reduced ? .35:.78},{opacity:0}],{duration:260,easing:'ease-out'});
+ if(!reduced){
+  // 只移動畫布，不改變搖桿、儀表或碰撞座標。
+  cv.animate?.(['scale(1.022) translateY(3px)','scale(1.022) translateY(-3px)',
+   'scale(1.01) translateY(1px)','none'].map(transform=>({transform})),{duration:155,easing:'ease-out'});
+ }
 }
+function renderHitSettings(){
+ const available=canBuzz();
+ $('hitSettings').hidden=false;
+ $('hitToggle').hidden=$('hitTest').hidden=!available;
+ $('hitToggle').textContent=controls.haptics?'開啟':'關閉';
+ $('hitToggle').setAttribute('aria-pressed',controls.haptics);
+ $('hitNote').textContent=available?'':'此瀏覽器不支援震動。受傷時會顯示紅邊提示。';
+}
+$('hitToggle').onclick=()=>{
+ controls.haptics=!controls.haptics;
+ saveControls();renderHitSettings();
+};
+$('hitTest').onclick=()=>{
+ $('hitNote').textContent=requestBuzz()?'已發出試震。如無震動，請檢查手機的震動及勿擾設定。':'裝置未接受震動要求。';
+};
+function setSensitivity(value){
+ controls.sensitivity=normalizeSensitivity(value);
+ $('sensitivity').value=controls.sensitivity;
+ $('sensitivityValue').value=controls.sensitivity+'%';
+ saveSetting('controls1942',controls);
+}
+$('sensitivity').oninput=e=>setSensitivity(e.target.valueAsNumber);
+$('resetStick').onclick=()=>setSensitivity(100);
 function stopTilt(){
  tilt.epoch++;
  clearTimeout(tilt.timer);
@@ -1329,7 +1394,8 @@ function startPad(e,atHome){
 function dragPad(e){
  if(!pad||e.pointerId!==pad.id||mobileMode()!=='stick')return;
  const x=e.clientX-pad.x,y=e.clientY-pad.y;
- const distance=Math.hypot(x,y),speed=cl((distance-5)/43,0,1);
+ // 固定 5px 防抖區及最高速度，只改變到達全速所需的拉動距離。
+ const distance=Math.hypot(x,y),speed=cl((distance-5)*controls.sensitivity/4300,0,1);
  const scale=speed/(distance||1);
  pad.dx=x*scale;pad.dy=y*scale;
  $('stick').firstElementChild.style.transform='translate('+pad.dx*35+'px,'+pad.dy*35+'px)';
@@ -1381,10 +1447,14 @@ function drawControls(msg=''){
   $('motionNote').hidden=false;
   $('motionNote').textContent=mobileMessage||({
    drag:'拖曳畫面移動戰機，放手停下。',
-   stick:'按住空白位置拉動，拉得越遠飛得越快。',
+   stick:'按住空白位置拉動。靈敏度越高，越快達到全速。',
    tilt:'傾斜手機移動。首頁及補給時，按住空白位置再傾斜。'
   })[controls.motion];
   $('tiltReset').hidden=!tilt.ready;
+  $('stickTuning').hidden=controls.motion!=='stick';
+  $('sensitivity').value=controls.sensitivity;
+  $('sensitivityValue').value=controls.sensitivity+'%';
+  renderHitSettings();
  }
  for(const b of $('config').querySelectorAll('[data-option]')){
   const k=b.dataset.option;
