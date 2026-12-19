@@ -327,6 +327,47 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
  #range{padding:4px}#range small{display:none}
  #support{width:62px;height:62px;font-size:14px}
 }
+/* 底部儀表與手機安全區共用同一條基線。 */
+:root{--foot:calc(8px + env(safe-area-inset-bottom,0px));--bar-height:54px;--deck:calc(var(--foot) + var(--bar-height) + 12px)}
+#stats{position:fixed;bottom:var(--foot);left:50%;transform:translateX(-50%);width:min(404px,calc(100% - var(--edge) * 2));height:var(--bar-height);max-width:none;min-width:0;display:grid;align-content:center;background:linear-gradient(115deg,#071e38f2,#0c3452f0);box-shadow:0 3px 12px #00243b66,inset 0 1px #bcf0ff25}
+#stats div{gap:3px;flex-wrap:nowrap;white-space:nowrap;line-height:1.4}
+#stats span{min-width:0}
+#stats #levels{font-weight:600}
+#basePlan{--dockFoot:var(--deck)}
+#support.left{right:auto;left:calc(8px + var(--edge))}
+#support{transition:opacity .15s}
+#support.near{opacity:.36}
+#hud:not([hidden])~#support{bottom:var(--deck)}
+#hud.faded>:not(#stats){opacity:.55}
+#zone,#streak,#effects{max-width:calc(100% - 62px)}
+#bossBar{position:static;transform:none;margin:0 0 4px;width:min(calc(100% - 54px),510px)}
+@media(min-width:840px){
+ #bossBar{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(38%,520px)}
+ #effects{max-width:29%}
+}
+@media(min-width:660px){#hud:not([hidden])~#support{bottom:var(--foot)}}
+#support:disabled{pointer-events:none}
+#pb,#pauseRange,#support{touch-action:none}
+@media(max-height:530px){
+ :root{--bar-height:42px}
+ #stats{padding:2px 9px;font-size:12px}
+ #stats div{line-height:1.32}
+ #choices{top:45%}
+ #owned{max-height:calc(100% - var(--dockFoot) - 84px);overflow:auto;box-sizing:border-box}
+}
+@media(max-width:355px){#stats{font-size:11.5px;padding-inline:6px}}
+#config .sideChoice{margin-top:8px}
+#config .sideChoice button{display:flex;align-items:center;justify-content:center;gap:9px}
+.sideChoice i{width:18px;height:25px;display:inline-block;border-radius:5px;border:2px solid;position:relative}
+.sideChoice i::after{content:'';position:absolute;bottom:2px;width:7px;height:7px;border-radius:50%;background:currentColor;left:2px}
+.sideChoice [data-side="right"] i::after{left:auto;right:2px}
+#config #tiltReset{margin-top:6px;font-size:13px;padding:6px 12px}
+#config #motionNote{line-height:1.5;color:#cbeaff}
+#stick{position:fixed;pointer-events:none;z-index:5;left:0;top:0;transform:translate(-50%,-50%);width:104px;height:104px;box-sizing:border-box;border:2px solid #e2faffbd;border-radius:50%;background:radial-gradient(circle,#b5ffff30 15%,#07365866 17% 58%,#03315199 59%);box-shadow:0 2px 12px #05395a70,inset 0 0 12px #96fff849}
+#stick:before{content:'';position:absolute;inset:4px;border-radius:50%;background:repeating-conic-gradient(#daffff 0deg 3deg,transparent 3deg 90deg);mask:radial-gradient(circle,transparent 60%,black 61%)}
+#stick i{display:block;position:absolute;inset:30px;border-radius:50%;background:linear-gradient(#edfeff,#8fd3f4);border:2px solid white;box-shadow:0 3px 9px #00193499,inset 0 -3px 0 #5688ab}
+#hitRim{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 6vmin 1vmin #ff382b;opacity:0}
+#inputAlert{position:fixed;left:50%;top:28%;transform:translateX(-50%);padding:9px 16px;border:1px solid #9adfff;background:#062540ee;border-radius:16px;z-index:5;pointer-events:none;white-space:nowrap;font-size:14px}
 </style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden" id="airArt">
 <defs>
@@ -380,12 +421,17 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
  <input type="file" id="backupFile" accept=".json,application/json" hidden>
 </dialog>
 <dialog class="box" id="config"><header><h2>飛行設定</h2><button data-close>完成</button></header>
-<h3>01　移動模式 · 可複選</h3>
+<h3 id="moveTitle">01　移動模式 · 可複選</h3>
 <div class="switches">
 <button data-option="drag"><span class="keys"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#101425" fill="white" stroke-width="2.5"><path d="M17 40L7 26Q4 18 11 21L17 26V8Q20 2 24 8V19Q28 14 31 20Q35 16 38 22Q44 19 43 28L39 40Z"/><path fill="#acaec8" d="M17 40H39V45H17Z"/></svg></span>拖曳</button>
+<button hidden data-motion="stick"><span class="keys"><svg width="49" height="49" viewBox="0 0 48 48" fill="white" stroke="#101425" stroke-width="2.5"><ellipse cx="24" cy="35" rx="19" ry="10" fill="#acaec8"/><ellipse cx="24" cy="31" rx="19" ry="10"/><ellipse cx="24" cy="31" rx="10" ry="5" fill="#7387a6"/><path d="M20 32L17 15H24L28 32Q24 35 20 32Z"/><circle cx="19" cy="13" r="10" fill="#ff6552"/><path d="M14 12q0-4 5-4" fill="none" stroke="white" stroke-linecap="round"/></svg></span>操控桿</button>
+<button hidden data-motion="tilt"><span class="keys"><svg width="49" height="49" viewBox="0 0 48 48" fill="white" stroke="#101425" stroke-width="2.5" stroke-linejoin="round"><g transform="rotate(24 24 24)"><rect x="13" y="5" width="23" height="38" rx="5" fill="#acaec8"/><rect x="11" y="4" width="22" height="37" rx="5"/><path d="M18 36h8M19 8h6" stroke-linecap="round"/></g><path d="M4 22Q3 10 13 6M5 6h8l-2 7M44 26q1 12-9 16m8 0h-8l2-7" fill="none" stroke="#5bcfff" stroke-linecap="round"/></svg></span>陀螺儀</button>
 <button data-option="wasd"><span class="keys"><kbd>A</kbd><div><kbd>W</kbd><kbd>S</kbd></div><kbd>D</kbd></span>WASD</button>
 <button data-option="arrows"><span class="keys"><kbd>←</kbd><div><kbd>↑</kbd><kbd>↓</kbd></div><kbd>→</kbd></span>方向鍵</button></div>
-<h3>02　戰機技能</h3><div class="switches"><button data-option="touch">右下角按鈕</button><button data-option="keyboard">技能按鍵</button><button id="bind"></button></div><small id="configMsg" role="status"></small>
+<small id="motionNote" role="status" hidden></small><button id="tiltReset" hidden>以目前角度校準</button>
+<h3>02　戰機技能</h3><div class="switches" id="skillInputs"><button data-option="touch">畫面按鈕</button><button data-option="keyboard">技能按鍵</button><button id="bind"></button></div>
+<div class="switches sideChoice" aria-label="技能按鈕位置"><button data-side="left"><i aria-hidden="true"></i>左下角</button><button data-side="right"><i aria-hidden="true"></i>右下角</button></div>
+<small id="configMsg" role="status"></small>
 <h3>03　音量</h3><div id="mixer"></div>
 <h3>04　特效</h3><div class="switches"><button id="fullFx">完整</button><button id="lowFx">簡化</button></div></dialog>
 <dialog class="box" id="guide" aria-labelledby="guideTitle"><header>
@@ -415,6 +461,9 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
 <dialog class="box" id="confirmBox"><h2 id="question"></h2><p id="details"></p><div class="switches"><button data-close autofocus>取消</button><button class="primary" id="accept"></button></div></dialog>
 
 <canvas id="c"></canvas>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="hitRim" aria-hidden="true"></div>
+<div id="inputAlert" role="status" hidden></div>
 <div id="hud" hidden>
  <div id="stats">
   <div><span id="lives"></span><span id="coins"></span><span id="round"></span><span id="remaining"></span></div>
@@ -505,7 +554,7 @@ kbd{background:#fff;color:#15151d;font:bold 15px cursive;border:2px solid #11121
 <div id="saveWarning" hidden>瀏覽器無法存檔，進度僅在本頁有效</div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-let W,H,sc=1,S=null,lp=null,entryY=0,menuTint;
+let W,H,sc=1,S=null,lp=null,entryY=0,menuTint,pad=null,deckHeight=0;
 const ammoImages=new Map();
 // 只調整畫布像素密度，操作座標、碰撞、文字和計時維持不變。
 let renderScale=1,slowFrames=0,pixelRatio=1;
@@ -518,6 +567,9 @@ function resizeBuffer(){
 }
 function rsz(){
  const oldW=W,oldH=H,oldScale=sc;
+ const statStyle=getComputedStyle($('stats'));
+ deckHeight=(parseFloat(statStyle.bottom)||8)+(parseFloat(statStyle.height)||54);
+ resetGesture();
  W=cv.clientWidth;H=cv.clientHeight;
  menuTint=g.createLinearGradient(0,0,0,H);menuTint.addColorStop(0,'#041b34a6');menuTint.addColorStop(1,'#05244770');
  // 預留頂部資訊列及手機安全區，橫向小螢幕則縮短進場距離。
@@ -528,7 +580,7 @@ function rsz(){
  sc=Math.max(.8,Math.min(1.3,W/400,H/500));
  if(!S)return;
  if(W===oldW&&H===oldH)return;
- lp=null;
+ if(S.base&&S.st==='pick')releaseDock(false);
  movePlayer(S.px*W/oldW,S.py*H/oldH);
  if(S.trail)S.trail.length=0;
  if(S.boss)S.boss.warning=null;
@@ -906,7 +958,7 @@ function restoreBackup(data){
  }
  $('saveWarning').hidden=true;
  profile=data.profile;soundOn=data.soundOn;simpleEffects=data.simpleEffects;
- controls=data.controls;applyVolumes();forgetRun(true);S=null;show('menu');setMode(data.difficulty);
+ stopTilt();mobileMessage='';controls=data.controls;applyInput();applyVolumes();forgetRun(true);S=null;show('menu');setMode(data.difficulty);
  renderPilot('存檔已匯入，下局使用新進度');
 }
 $('backupFile').onchange=async e=>{
@@ -1024,6 +1076,7 @@ function flyToScreen(from,to){
  flight={from,to,entering,duration,elapsed:0};
  if(from)$(from).inert=true;
  else{
+  resetGesture();
   S.st=entering?'landing':'takeoff';
   $('support').hidden=true;
   held.clear();
@@ -1137,13 +1190,15 @@ function normalizeControls(raw){
  for(const k of ['drag','wasd','arrows','touch','keyboard'])c[k]=raw?.[k]!==false;
  if(!c.drag&&!c.wasd&&!c.arrows)c.drag=true;
  if(!c.touch&&!c.keyboard)c.touch=true;
+ c.motion=['drag','stick','tilt'].includes(raw?.motion)?raw.motion:'drag';
+ c.side=raw?.side==='left'?'left':'right';
  c.code=allowedKey(raw?.code)?raw.code:'KeyB';
  if(c.wasd&&/^Key[WASD]$/.test(c.code)||c.arrows&&c.code.startsWith('Arrow'))c.code='KeyB';
  for(const [k,v] of Object.entries({master:100,music:28,fx:85,bullets:65,ambient:30}))c[k]=Number.isFinite(raw?.[k])?cl(raw[k],0,100):v;
  return c;
 }
 let controls=normalizeControls(readSetting('controls1942',{master:soundOn?100:0}));
-const enabled=k=>mobileInput?k==='drag'||k==='touch':controls[k];
+const enabled=k=>mobileInput?k==='drag'&&controls.motion==='drag'||k==='touch':controls[k];
 const movementKey=code=>code.startsWith('Arrow')?'arrows':'wasd';
 let binding=false,buses={},channel='fx';
 function applyVolumes(){
@@ -1155,7 +1210,182 @@ function applyVolumes(){
 function saveControls(){
  saveSetting('controls1942',controls);applyVolumes();saveSetting('sound1942',soundOn);
 }
+// 觸控輸入不寫入戰局存檔。只有移動偏好及技能位置跟隨設定。
+const tilt={epoch:0,pending:false,ready:false,origin:null,sample:null,timer:0,x:0,y:0};
+let mobileMessage='',alertTimer;
+function mobileMode(){
+ return controls.motion==='tilt'&&!tilt.ready?'stick':controls.motion;
+}
+function resetGesture(){
+ lp=null;pad=null;$('stick').hidden=true;
+}
+function applyInput(){
+ resetGesture();
+ $('support').classList.toggle('left',controls.side==='left');
+}
+function flashInput(message){
+ const a=$('inputAlert');
+ a.textContent=message;a.hidden=false;
+ clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.hidden=true,3200);
+}
+function damageCue(){
+ if(!mobileInput)return;
+ try{navigator.vibrate?.(65)}catch{}
+ const rim=$('hitRim');
+ rim.animate?.([{opacity:simpleEffects ? .35:.78},{opacity:0}],{duration:260,easing:'ease-out'});
+}
+function stopTilt(){
+ tilt.epoch++;
+ clearTimeout(tilt.timer);
+ removeEventListener('deviceorientation',readTilt);
+ tilt.ready=tilt.pending=false;tilt.origin=tilt.sample=null;
+ tilt.x=tilt.y=0;
+}
+function chooseMotion(mode,note=''){
+ stopTilt();
+ controls.motion=mode;mobileMessage=note;
+ applyInput();saveControls();drawControls();
+ if(note&&!$('config').open)flashInput(note);
+}
+function tiltFailed(){
+ chooseMotion('stick','未能取得方向感應，已切換至操控桿。');
+}
+function calibrate(){
+ tilt.origin=tilt.sample;
+ tilt.x=tilt.y=0;
+}
+function readTilt(e){
+ if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma)||document.hidden)return;
+ const rad=Math.PI/180,b=e.beta*rad,g=e.gamma*rad;
+ // 將重力方向轉至螢幕座標，橫握及反向橫握都能沿畫面移動。
+ const angle=(screen.orientation?.angle??window.orientation??0)*rad;
+ const x=Math.cos(b)*Math.sin(g),y=Math.sin(b),z=Math.cos(b)*Math.cos(g);
+ const side=x*Math.cos(angle)+y*Math.sin(angle);
+ const fore=y*Math.cos(angle)-x*Math.sin(angle);
+ tilt.sample={x:Math.asin(cl(side,-1,1))/rad,y:Math.atan2(fore,z)/rad,angle};
+ if(!tilt.origin||tilt.origin.angle!==angle)calibrate();
+ if(!tilt.ready){
+  clearTimeout(tilt.timer);tilt.pending=false;tilt.ready=true;
+  controls.motion='tilt';mobileMessage='';
+  applyInput();saveControls();drawControls();
+ }
+}
+async function requestTilt(){
+ if(!mobileInput||tilt.pending)return;
+ stopTilt();resetGesture();
+ const epoch=tilt.epoch,api=window.DeviceOrientationEvent;
+ if(!api||!window.isSecureContext)return tiltFailed();
+ tilt.pending=true;mobileMessage='保持平常握姿，等候方向感應…';drawControls();
+ try{
+  if(typeof api.requestPermission==='function'){
+   const result=await api.requestPermission();
+   if(epoch!==tilt.epoch)return;
+   if(result!=='granted')return tiltFailed();
+  }
+  addEventListener('deviceorientation',readTilt);
+  tilt.timer=setTimeout(()=>{if(epoch===tilt.epoch&&!tilt.ready)tiltFailed()},3000);
+ }catch{if(epoch===tilt.epoch)tiltFailed()}
+}
+function restoreTilt(){
+ if(mobileInput&&controls.motion==='tilt'&&!tilt.ready&&!tilt.pending)requestTilt();
+}
+if(mobileInput){
+ $('moveTitle').textContent='01　移動模式 · 單選';
+ for(const b of document.querySelectorAll('#config [data-option]')){
+  if(b.dataset.option==='drag'){
+   b.dataset.motion='drag';b.removeAttribute('data-option');
+  }else b.hidden=true;
+ }
+ $('skillInputs').hidden=true;
+ for(const b of document.querySelectorAll('[data-motion]')){
+  b.hidden=false;
+  b.onclick=()=>b.dataset.motion==='tilt'?requestTilt():chooseMotion(b.dataset.motion);
+ }
+ $('tiltReset').onclick=()=>{
+  if(!tilt.ready)return restoreTilt();
+  calibrate();mobileMessage='已校準。保持目前角度即可停定。';drawControls();
+ };
+ // 重新開啟遊戲時，等玩家主動開始或打開設定才要求感應權限。
+ document.addEventListener('click',e=>{
+  if(e.target.closest('#go,#ag,#testGear,.configBtn'))restoreTilt();
+ },true);
+}
+for(const btn of document.querySelectorAll('[data-side]'))btn.onclick=()=>{
+ controls.side=btn.dataset.side;applyInput();saveControls();drawControls();
+};
+applyInput();
+function startPad(e,atHome){
+ if(!mobileInput||pad||!e.isPrimary||e.button!==0)return;
+ const mode=mobileMode();
+ if(mode==='drag'||mode==='tilt'&&!atHome&&S.st==='play')return;
+ pad={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,atHome,moved:false};
+ e.currentTarget.setPointerCapture(e.pointerId);
+ if(mode==='stick'){
+  const stick=$('stick');
+  stick.style.left=pad.x+'px';stick.style.top=pad.y+'px';
+  stick.firstElementChild.style.transform='none';stick.hidden=false;
+ }
+}
+function dragPad(e){
+ if(!pad||e.pointerId!==pad.id||mobileMode()!=='stick')return;
+ const x=e.clientX-pad.x,y=e.clientY-pad.y;
+ const distance=Math.hypot(x,y),speed=cl((distance-5)/43,0,1);
+ const scale=speed/(distance||1);
+ pad.dx=x*scale;pad.dy=y*scale;
+ $('stick').firstElementChild.style.transform='translate('+pad.dx*35+'px,'+pad.dy*35+'px)';
+}
+function moveMobile(dt,atHome){
+ if(!mobileInput)return;
+ if(atHome?(!pad?.atHome||!homeActive()):(!S||S.st!=='play'&&S.st!=='pick'))return;
+ const mode=mobileMode();
+ let dx=0,dy=0;
+ if(mode==='stick'&&pad&&pad.atHome===atHome){
+  dx=pad.dx;dy=pad.dy;
+ }else if(mode==='tilt'&&tilt.origin&&tilt.sample){
+  if((atHome||S.st==='pick')&&!pad)return;
+  const x=tilt.sample.x-tilt.origin.x,y=(tilt.sample.y-tilt.origin.y+540)%360-180;
+  const r=Math.hypot(x,y),speed=cl((r-2.2)/16,0,1)/(r||1);
+  const blend=1-Math.exp(-dt*22);
+  tilt.x+=(x*speed-tilt.x)*blend;tilt.y+=(y*speed-tilt.y)*blend;
+  if(r<=2.2&&Math.hypot(tilt.x,tilt.y)<.025)tilt.x=tilt.y=0;
+  dx=tilt.x;dy=tilt.y;
+ }
+ if(!dx&&!dy)return;
+ if(pad)pad.moved=true;
+ const combat=!atHome&&S.st==='play';
+ const distance=cl(Math.max(W,H)*(combat ? .83:.60),300,860)*dt;
+ if(atHome){
+  home.x+=dx*distance;home.y+=dy*distance;positionHome();
+ }else{
+  movePlayer(S.px+dx*distance,S.py+dy*distance);
+  if(S.st==='pick')selectAtPlayer();
+ }
+}
+function finishPad(e){
+ if(!pad||pad.id!==e.pointerId)return;
+ const {atHome,moved}=pad,activate=e.type==='pointerup'&&moved;
+ resetGesture();
+ if(atHome)releaseHome(activate);
+ else{
+  if(e.type==='pointerup'&&openWeapon&&!dockTarget)closeWeapons();
+  releaseDock(activate);
+ }
+}
 function drawControls(msg=''){
+ for(const btn of document.querySelectorAll('[data-side]')){
+  btn.setAttribute('aria-pressed',btn.dataset.side===controls.side);
+  btn.disabled=!enabled('touch');
+ }
+ if(mobileInput){
+  for(const btn of document.querySelectorAll('[data-motion]'))btn.setAttribute('aria-pressed',btn.dataset.motion===controls.motion);
+  $('motionNote').hidden=false;
+  $('motionNote').textContent=mobileMessage||({
+   drag:'拖曳畫面移動戰機，放手停下。',
+   stick:'按住空白位置拉動，拉得越遠飛得越快。',
+   tilt:'傾斜手機移動。首頁及補給時，按住空白位置再傾斜。'
+  })[controls.motion];
+  $('tiltReset').hidden=!tilt.ready;
+ }
  for(const b of $('config').querySelectorAll('[data-option]')){
   const k=b.dataset.option;
   b.disabled=mobileInput&&k!=='drag'&&k!=='touch';
@@ -1165,7 +1395,7 @@ function drawControls(msg=''){
  $('bind').textContent=mobileInput?'觸控模式':binding?'請按鍵…':'綁定 '+controls.code.replace('Key','').replace('Digit','');
  $('fullFx').setAttribute('aria-pressed',!simpleEffects);
  $('lowFx').setAttribute('aria-pressed',simpleEffects);
- $('configMsg').textContent=msg||(mobileInput?'手機使用拖曳及右下角技能按鈕。':'每組至少選一項。Esc 或右上角按鈕暫停。');
+ $('configMsg').textContent=msg||(mobileInput?'':'每組至少選一項。Esc 或右上角按鈕暫停。');
  for(const slider of $('mixer').querySelectorAll('input')){
   slider.value=controls[slider.name];slider.nextElementSibling.value=slider.value+'%';
  }
@@ -1181,7 +1411,7 @@ for(const [key,name] of Object.entries({master:'整體音量',music:'背景音�
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 for(const b of document.querySelectorAll('.configBtn')){
  b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M10 2h4l.7 2.9 2 .9 2.7-1.4 2.1 3.4-2 2.3v3.8l2 2.3-2.1 3.4-2.7-1.4-2 .9L14 22h-4l-.7-2.9-2-.9-2.7 1.4-2.1-3.4 2-2.3v-3.8l-2-2.3 2.1-3.4 2.7 1.4 2-.9Z"/></svg>';
- b.onclick=()=>{binding=false;drawControls();$('config').showModal()};
+ b.onclick=()=>{binding=false;resetGesture();drawControls();$('config').showModal()};
 }
 for(const b of $('config').querySelectorAll('[data-option]'))b.onclick=()=>{
  binding=false;
@@ -1191,7 +1421,7 @@ for(const b of $('config').querySelectorAll('[data-option]'))b.onclick=()=>{
  controls[k]=!controls[k];saveControls();drawControls();
 };
 $('bind').onclick=()=>{binding=true;drawControls('按字母、數字、方向鍵、Shift 或空白鍵。Esc 取消。')};
-$('config').onclose=()=>{binding=false};
+$('config').onclose=()=>{binding=false;if(!tilt.pending)mobileMessage=''};
 for(const id of ['fullFx','lowFx'])$(id).onclick=()=>{
  simpleEffects=id==='lowFx';saveSetting('simpleEffects1942',simpleEffects);drawControls();
 };
@@ -1588,7 +1818,8 @@ function show(id){
  $('hm').hidden=$('rt').hidden=practice;
  if(id==='menu')parkHome();
  held.clear();
- lp=null;
+ resetGesture();
+ if(S&&!id)movePlayer(S.px,S.py);
  for(const k of ['menu','pause','over','shop'])$(k).style.display=k===id?'flex':'none';
  $('pb').style.display=id||practice?'none':'block';
  $('support').hidden=!!id||!enabled('touch')||S.st!=='play'||!!S.transition;
@@ -1627,6 +1858,7 @@ function startRound(){
  S.delta.peak=r;
  S.st='play';
  S.base=false;
+ movePlayer(S.px,S.py);
  const count=Math.min(60,16+(r-1)*3);
  S.total=RI(count,count+6);
  S.spawned=0;
@@ -1654,7 +1886,7 @@ function pickItems(savedCards){
  S.mt=0;
  S.supply=!!(savedCards&&S.base&&S.supply);
  $('pickTitle').textContent=S.base?'選擇補給 · 前往'+zones[zoneAt(S.round)].name:'選擇一個道具';
- $('choices').querySelector('p').textContent=S.base?'飛到卡片後放手，或直接點選':'點選卡片，或拖曳戰機到卡片上';
+ $('choices').querySelector('p').textContent=S.base?'飛到卡片後放手，或直接點選':'點選卡片，或飛到卡片上';
  $('backDock').hidden=!S.base;
  if(S.base){
   updateLoadout();
@@ -2180,6 +2412,7 @@ function hurt(){
  playSound('hurt');
  if(S.boss)S.boss.damaged=true;
  S.life--;
+ damageCue();
  boom(S.px,S.py,26);
  if(S.life<=0){
   S.life=0;
@@ -2201,7 +2434,7 @@ function finishRun(base){
  if(!S||S.practice||S.settled)return;
  const run=S;
  S.st='over';
- held.clear();lp=null;
+ held.clear();resetGesture();
  const paid=settle(base);
  $('pb').style.display='none';
  $('choices').hidden=$('support').hidden=true;
@@ -3193,6 +3426,8 @@ function label(id,value){
  if(node.textContent!==value)node.textContent=value;
 }
 function updateSkill(s){
+ const sideX=controls.side==='left'?s.px:W-s.px;
+ $('support').classList.toggle('near',sideX<105&&s.py>H-(s.practice||W>=660?108:deckHeight+114));
  const active=Math.max(s.pulse,s.escort,s.stealth);
  const remaining=s.needed?'尚欠 '+s.needed+' 枚金幣':active>0?'發動中':'就緒';
  const button=$('support'),name=s.craft.skill+' · '+remaining;
@@ -3206,7 +3441,7 @@ function updateSkill(s){
  label('chargeLeft',s.needed?'差 '+s.needed:remaining);
 }
 function updateHud(s){
- $('hud').style.opacity=s.py<140&&s.st==='play'?'0.55':'1';
+ $('hud').classList.toggle('faded',s.py<140&&s.st==='play');
  label('lives','❤️ '+s.life);
  label('coins',String(s.coins));
  label('round',s.base?'已過 '+(s.round-1)+' 關':'第 '+s.round+' 回合');
@@ -3259,7 +3494,7 @@ function loop(t){
   return;
  }
  if($('menu').style.display==='flex'){
-  bg(dt);g.fillStyle=menuTint;g.fillRect(0,0,W,H);flyHome(dt);
+  bg(dt);g.fillStyle=menuTint;g.fillRect(0,0,W,H);flyHome(dt);moveMobile(dt,true);
   const dx=home.x-home.lastX,dy=home.y-home.lastY;
   if(!home.trail.length&&(dx||dy)&&!simpleEffects){
    home.trail.push({x:home.lastX,y:home.lastY+14,span:11,age:0});
@@ -3285,6 +3520,7 @@ function loop(t){
  if(S?.base)airfield(W/2,H*.8,cl(Math.min(W/465,H/640),.55,1.55),0);
  if(S?.st==='play'||S?.st==='pick'){
   moveWithKeys(dt);
+  moveMobile(dt,false);
   const speed=cl(Math.max(W,H)*.72,310,820);
   const dx=S.px-(S.lastX??S.px),dy=S.py-(S.lastY??S.py);
   updateAttitude(S,dx,dy,dt,speed,speed);
@@ -3307,7 +3543,7 @@ requestAnimationFrame(t=>{last=t;loop(t)});
 function movePlayer(x,y){
  const margin=30*sc;
  S.px=cl(x,margin,W-margin);
- S.py=cl(y,50,H-margin);
+ S.py=cl(y,50,H-margin-(S.practice?0:deckHeight));
 }
 const directions={
  ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],
@@ -3387,15 +3623,23 @@ addEventListener('keyup',e=>{
   else if(!lp)releaseDock(true);
  }
 });
-addEventListener('blur',()=>{releaseHome(false);held.clear();pauseGame()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+addEventListener('blur',()=>{resetGesture();releaseHome(false);held.clear();pauseGame()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  resetGesture();releaseHome(false);
+  tilt.origin=tilt.sample=null;tilt.x=tilt.y=0;
+  pauseGame();
+ }
+});
 cv.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||!enabled('drag'))return;
+ if(!e.isPrimary||!S||flight||!['play','pick'].includes(S.st))return;
+ if(!enabled('drag'))return startPad(e,false);
  lp=[e.clientX,e.clientY];
  if(S?.base&&S.st==='pick')releaseDock(false);
  cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove',e=>{
+ if(pad)return dragPad(e);
  if(!lp||!e.isPrimary||!S||!['play','pick'].includes(S.st))return;
  if(S.st==='pick'&&S.base)movePlayer(e.clientX,e.clientY);
  else movePlayer(S.px+e.clientX-lp[0],S.py+e.clientY-lp[1]);
@@ -3415,6 +3659,7 @@ function selectAtPlayer(){
 for(const event of ['pointerup','pointercancel','lostpointercapture']){
  cv.addEventListener(event,e=>{
   if(!e.isPrimary)return;
+  if(pad)return finishPad(e);
   const activate=event==='pointerup'&&!!lp;
   if(activate&&openWeapon&&!dockTarget)closeWeapons();
   lp=null;releaseDock(activate);
@@ -3437,7 +3682,14 @@ $('go').onclick=()=>{
 $('ag').onclick=newGame;
 $('rt').onclick=()=>leaveRun(true);
 $('pb').onclick=pauseGame;
+// 拖動後手機有時只送出 pointerup。第二指亦可暫停，不用先放開操控桿。
+for(const id of ['pb','pauseRange'])$(id).addEventListener('pointerup',e=>{
+ if(e.pointerType==='touch')pauseGame();
+});
 $('support').onclick=emergency;
+$('support').addEventListener('pointerup',e=>{
+ if(e.isPrimary&&e.pointerType==='touch')emergency();
+});
 $('support').addEventListener('pointerdown',e=>{
  // 手機拖曳戰機期間，第二隻手指未必會產生 click。
  if(!e.isPrimary&&e.pointerType==='touch'){
@@ -3487,12 +3739,17 @@ function flyHome(dt){
  home.x+=x*speed;home.y+=y*speed;positionHome();
 }
 menu.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||!enabled('drag')||!homeActive()||e.button!==0)return;
+ if(!e.isPrimary||!homeActive()||e.button!==0)return;
  const b=e.target.closest('button');
+ if(!enabled('drag')){
+  if(!b)startPad(e,true);
+  return;
+ }
  home.drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId,b};
  if(!b)menu.setPointerCapture(e.pointerId);
 });
 menu.addEventListener('pointermove',e=>{
+ if(pad)return dragPad(e);
  const d=home.drag;
  if(!d||e.pointerId!==d.id||!homeActive())return;
  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
@@ -3500,12 +3757,14 @@ menu.addEventListener('pointermove',e=>{
  home.x=e.clientX;home.y=e.clientY;positionHome();
 });
 menu.addEventListener('pointerup',e=>{
+ if(pad)return finishPad(e);
  const d=home.drag;
  if(!d||e.pointerId!==d.id)return;
  if(d.moved){home.x=e.clientX;home.y=e.clientY;positionHome()}
  releaseHome(d.moved);
 });
-menu.addEventListener('pointercancel',()=>releaseHome(false));
+menu.addEventListener('pointercancel',e=>{finishPad(e);releaseHome(false)});
+menu.addEventListener('lostpointercapture',finishPad);
 addEventListener('resize',()=>{if(homeActive())parkHome();if(S?.base){releaseDock(false);closeWeapons()}});
 const guideTabs=[...$('guide').querySelectorAll('nav button')];
 const artBox=shapes=>'<svg viewBox="0 0 56 56" aria-hidden="true">'+shapes+'</svg>';
@@ -3517,8 +3776,8 @@ function manualPage(page){
  for(const [i,tab] of guideTabs.entries())tab.setAttribute('aria-pressed',i===page);
  let html='';
  if(page===0){
-  const move=[enabled('drag')&&'拖曳',enabled('wasd')&&'WASD',enabled('arrows')&&'方向鍵'].filter(Boolean).join('、');
-  const skill=[enabled('touch')&&'右下角按鈕',enabled('keyboard')&&controls.code.replace('Key','').replace('Digit','')].filter(Boolean).join(' 或 ');
+  const move=mobileInput?({drag:'拖曳',stick:'拉動浮動操控桿',tilt:'傾斜手機'})[controls.motion]:[enabled('drag')&&'拖曳',enabled('wasd')&&'WASD',enabled('arrows')&&'方向鍵'].filter(Boolean).join('、');
+  const skill=[enabled('touch')&&(controls.side==='left'?'左下角按鈕':'右下角按鈕'),enabled('keyboard')&&controls.code.replace('Key','').replace('Digit','')].filter(Boolean).join(' 或 ');
   html=guideRow(artBox('<use href="#ace" transform="translate(28 30) scale(.26)"/><path stroke="#89efff" stroke-width="2" fill="none" d="M6 11h44m-6-5 6 5-6 5M12 6l-6 5 6 5"/>'),'移動閃避 · 自動射擊',move+'移動。技能用'+skill+'。')+
   guideRow(artBox('<path fill="#ee5264" d="M28 6L6 41H50Z"/><path d="M28 17v10m0 6v1" stroke="white" stroke-width="4" stroke-linecap="round"/><path stroke="#ffbc66" stroke-width="3" stroke-dasharray="3 4" d="M17 44l-4 11M39 44l4 11M28 44v11"/>'),'擊破首領','避開預警線。每 5 關回基地補給或撤離。')+
   '<h3>本局金幣能帶走多少？</h3><div class="salvage"><div>基地撤離<b>100%</b></div><div>陣亡<b>10%</b></div></div>'+
@@ -3621,7 +3880,7 @@ for(const el of [$('basePlan'),$('choices')]){
 function dockScreen(supply){
  if(!S?.base||S.st!=='pick')return;
  S.supply=supply;
- held.clear();lp=null;releaseDock(false);closeWeapons();
+ held.clear();resetGesture();releaseDock(false);closeWeapons();
  $('basePlan').hidden=supply;
  $('choices').hidden=!supply;
  movePlayer(W/2,H*.8);
